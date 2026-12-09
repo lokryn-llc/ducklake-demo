@@ -1,39 +1,38 @@
+from pathlib import Path
+
 import duckdb
+
+# Resolve paths relative to the repo so the script runs on any machine.
+DATA_DIR = (Path(__file__).resolve().parent.parent / "data").as_posix()
 
 duckdb.install_extension("ducklake")
 duckdb.load_extension("ducklake")
 
 con = duckdb.connect(":memory:")
 
-con.execute("ATTACH 'ducklake:/Volumes/External/developyr/source/ducklake-demo/data/catalog.ducklake' as " \
-"my_lake (DATA_PATH '/Volumes/External/developyr/source/ducklake-demo/data/catalog_data')")
+con.execute(
+    f"ATTACH 'ducklake:{DATA_DIR}/catalog.ducklake' AS my_lake "
+    f"(DATA_PATH '{DATA_DIR}/catalog_data/')"
+)
 con.execute("USE my_lake")
 
 con.execute("CREATE SCHEMA IF NOT EXISTS bronze")
 con.execute("CREATE SCHEMA IF NOT EXISTS silver")
 con.execute("CREATE SCHEMA IF NOT EXISTS gold")
 
-con.execute("CREATE TABLE IF NOT EXISTS bronze.people AS" \
-" SELECT * FROM '/Volumes/External/developyr/source/ducklake-demo/data/core_demographics/people.csv'")
+SOURCES = {
+    "people": "core_demographics/people.csv",
+    "regions": "political_geography/regions.csv",
+    "region_biome": "political_geography/region_biome.csv",
+    "faction_distribution": "political_geography/faction_distribution.csv",
+    "households": "core_demographics/households.csv",
+}
 
-con.execute("CREATE TABLE IF NOT EXISTS bronze.regions AS" \
-" SELECT * FROM '/Volumes/External/developyr/source/ducklake-demo/data/political_geography/regions.csv'")
+for table, rel_path in SOURCES.items():
+    con.execute(
+        f"CREATE TABLE IF NOT EXISTS bronze.{table} AS "
+        f"SELECT * FROM '{DATA_DIR}/{rel_path}'"
+    )
 
-con.execute("CREATE TABLE IF NOT EXISTS bronze.region_biome AS" \
-" SELECT * FROM '/Volumes/External/developyr/source/ducklake-demo/data/political_geography/region_biome.csv'")
-
-con.execute("CREATE TABLE IF NOT EXISTS bronze.faction_distribution AS" \
-" SELECT * FROM '/Volumes/External/developyr/source/ducklake-demo/data/political_geography/faction_distribution.csv'")
-
-con.execute("CREATE TABLE IF NOT EXISTS bronze.households AS" \
-" SELECT * FROM '/Volumes/External/developyr/source/ducklake-demo/data/core_demographics/households.csv'")
-
-people = con.execute("SELECT * FROM bronze.people LIMIT 5").df()
-regions = con.execute("SELECT * FROM bronze.regions LIMIT 5").df()
-region_biome = con.execute("SELECT * FROM bronze.region_biome LIMIT 5").df()
-faction_distribution = con.execute("SELECT * FROM bronze.faction_distribution LIMIT 5").df()
-
-print(people.head())
-print(regions.head())
-print(region_biome.head())
-print(faction_distribution.head())
+for table in ["people", "regions", "region_biome", "faction_distribution"]:
+    print(con.execute(f"SELECT * FROM bronze.{table} LIMIT 5").df())

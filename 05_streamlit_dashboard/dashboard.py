@@ -3,6 +3,9 @@ import duckdb
 import plotly.express as px
 import plotly.graph_objects as go
 import pandas as pd
+from pathlib import Path
+
+DATA_DIR = (Path(__file__).resolve().parent.parent / "data").as_posix()
 
 st.set_page_config(page_title="Ondoriya Lakehouse", layout="wide")
 st.title("Ondoriya Lakehouse Dashboard")
@@ -12,7 +15,7 @@ st.subheader("Built with DuckDB + DuckLake + dbt + SQLMesh")
 @st.cache_resource
 def get_connection():
     con = duckdb.connect(":memory:")
-    con.execute("ATTACH 'ducklake:/Volumes/External/developyr/source/ducklake-demo/data/catalog.ducklake' as my_lake")
+    con.execute(f"ATTACH 'ducklake:{DATA_DIR}/catalog.ducklake' as my_lake (DATA_PATH '{DATA_DIR}/catalog_data/')")
     return con
 
 con = get_connection()
