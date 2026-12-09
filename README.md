@@ -21,6 +21,8 @@ This project demonstrates the "Local Lakehouse" architecture - a modern data sta
 - Regional biome classifications and political control data
 - Age demographics and population distributions
 
+`data/download_data.py` downloads the CSVs from https://sample.ondoriya.com. The same dataset (CC BY 4.0) is also on Kaggle: [Ondoriya: Seed World Simulation Dataset](https://www.kaggle.com/datasets/developyr/ondoriya-seed-world-simulation-dataset).
+
 
 
 ## Architecture
@@ -64,11 +66,8 @@ pip install duckdb ducklake dbt-duckdb sqlmesh streamlit plotly pandas
 
 ### 1. Data Ingestion
 ```bash
-cd data
-python download_data.py
-
-cd 02_bronze_ingestion/
-python raw_to_ducklake.py
+python data/download_data.py
+python 02_bronze_ingestion/raw_to_ducklake.py
 ```
 
 ### 2. dbt Pipeline
@@ -182,7 +181,7 @@ ondoriya_dbt:
   outputs:
     dev:
       type: duckdb
-      path: "ducklake:/Volumes/External/developyr/source/ducklake-demo/data/catalog.ducklake"
+      path: "ducklake:../../data/catalog.ducklake"  # relative to 03_dbt_pipeline/ondoriya_dbt
       extensions:
         - ducklake
       schema: bronze
@@ -207,13 +206,13 @@ gateways:
       catalogs:
         my_lake:
           type: ducklake
-          path: /Volumes/External/developyr/source/ducklake-demo/data/catalog.ducklake
-          data_path: /Volumes/External/developyr/source/ducklake-demo/data/catalog_data/
+          path: ../data/catalog.ducklake
+          data_path: ../data/catalog_data/
       extensions:
         - ducklake
     state_connection:
       type: duckdb
-      database: /Volumes/External/developyr/source/ducklake-demo/04_sqlmesh_pipeline/sqlmesh_state.db
+      database: sqlmesh_state.db
 
 default_gateway: duckdb
 

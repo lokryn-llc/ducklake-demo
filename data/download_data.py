@@ -1,6 +1,10 @@
 #!/usr/bin/env python3
 """
-Download script for Ondoriya dataset from sample.ondoriya.com
+Download script for the Ondoriya dataset.
+
+Files are served from https://sample.ondoriya.com (override with the
+ONDORIYA_BASE_URL environment variable). The same data is also published on
+Kaggle: https://www.kaggle.com/datasets/developyr/ondoriya-seed-world-simulation-dataset
 
 Simple GET requests to fetch the CSV files needed for the lakehouse demo.
 """
@@ -12,7 +16,10 @@ from tqdm import tqdm
 from typing import Dict, List
 
 # Base URL for dataset
-BASE_URL = "https://sample.ondoriya.com"
+BASE_URL = os.environ.get("ONDORIYA_BASE_URL", "https://sample.ondoriya.com").rstrip("/")
+
+# Save files under the repo's data/ folder no matter where the script is run from
+DATA_DIR = Path(__file__).resolve().parent
 
 # Essential files for regional insights demo
 REQUIRED_FILES = {
@@ -57,7 +64,7 @@ def validate_files() -> bool:
     missing_files = []
     
     for filename, local_path in REQUIRED_FILES.items():
-        full_path = Path("data") / local_path
+        full_path = DATA_DIR / local_path
         if not full_path.exists() or full_path.stat().st_size == 0:
             missing_files.append(filename)
     
@@ -73,7 +80,7 @@ def main():
     print("🦆 Downloading Ondoriya Dataset")
     print("=" * 40)
     
-    data_dir = Path("data")
+    data_dir = DATA_DIR
     success_count = 0
     
     for filename, local_path in REQUIRED_FILES.items():
